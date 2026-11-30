@@ -14,11 +14,13 @@ import {
   isGlobalUserGuideDone,
 } from '@/config/contextualGuides'
 import { useAssistantStore } from '@/stores/assistant'
+import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import type { SpotlightGuideStep } from '@/types/spotlightGuide'
 
 const uiStore = useUIStore()
 const assistant = useAssistantStore()
+const authStore = useAuthStore()
 const active = ref(false)
 const assistantOnly = ref(false)
 let openTimer: ReturnType<typeof setTimeout> | null = null
@@ -93,6 +95,9 @@ const onStepChange = ({ toKey }: { toKey: string }) => {
 
 const handleOpenEvent = () => {
   if (active.value) return
+  // The reopen entry lives in the account dropdown, which Viewers do not have;
+  // ignore the event so a stray dispatch cannot start the tour for them.
+  if (authStore.currentTenantRole === 'viewer') return
   if (openTimer) clearTimeout(openTimer)
   assistantOnly.value = false
   active.value = true
@@ -102,6 +107,16 @@ const scheduleAutoGuide = () => {
   if (openTimer) clearTimeout(openTimer)
   openTimer = null
   if (active.value || isGlobalUserGuideDone()) return
+
+  // Viewer is a chat-only role: the tour walks through the assistant, knowledge
+  // bases, agents, settings and model configuration — none of which exist in
+  // their UI. Pointing spotlights at missing elements is worse than no tour, so
+  // mark it done (the sidebar entry for reopening it is hidden too).
+  if (authStore.currentTenantRole === 'viewer') {
+    localStorage.setItem(GLOBAL_USER_GUIDE_KEY, '1')
+    localStorage.setItem(ASSISTANT_ENTRY_GUIDE_KEY, '1')
+    return
+  }
 
   const upgrading = localStorage.getItem(GLOBAL_USER_GUIDE_KEY) === '1'
   if (upgrading && (assistant.visible || assistant.entry === 'palette')) {

@@ -3041,8 +3041,9 @@ defineExpose({
         <div class="control-left">
           <!-- 嵌入时宿主已定好 agent/KB，只保留模型选择 -->
           <template v-if="!embeddedMode">
-          <!-- Agent 模式切换按钮 -->
-          <div ref="agentModeButtonRef" class="control-btn agent-mode-btn" :class="{
+          <!-- Agent 模式切换按钮。Viewer 看到的是固定问答入口（智能体菜单本身
+               已对其隐藏），因此不提供切换。 -->
+          <div v-if="!isViewer" ref="agentModeButtonRef" class="control-btn agent-mode-btn" :class="{
             'is-normal': !isCustomAgent && !isAgentEnabled,
             'is-agent': !isCustomAgent && isAgentEnabled,
             'is-custom': isCustomAgent
@@ -3183,8 +3184,9 @@ defineExpose({
             </button>
           </t-tooltip>
 
-          <!-- @ 知识库/文件选择按钮 -->
-          <t-tooltip placement="top" theme="light" :popupProps="{ overlayClassName: 'input-field-tooltip' }">
+          <!-- @ 知识库/文件选择按钮。Viewer 看不到知识库列表，隐藏此入口以免
+               绕过侧栏；具体检索范围由管理员配置的智能体决定。 -->
+          <t-tooltip v-if="!isViewer" placement="top" theme="light" :popupProps="{ overlayClassName: 'input-field-tooltip' }">
             <template #content>
               <div v-if="isMentionDisabled && isKnowledgeBaseDisabledByAgent" class="tooltip-with-link">
                 <span>{{ $t('input.kbDisabledByAgent') }}</span>

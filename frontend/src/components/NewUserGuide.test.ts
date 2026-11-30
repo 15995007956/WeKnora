@@ -10,6 +10,7 @@ function setup(t: TestContext, options: {
   visible?: boolean
   entry?: 'sidebar' | 'launcher' | 'palette'
   settings?: boolean
+  role?: string
 } = {}) {
   const saved = new Map<string, string>()
   const f = fixture(t, {
@@ -31,6 +32,8 @@ function setup(t: TestContext, options: {
     '@/config/contextualGuides': guides,
     '@/stores/assistant': { useAssistantStore: () => assistant },
     '@/stores/ui': { useUIStore: () => ui },
+    // The tour skips itself for Viewers, so the fixture exposes the role.
+    '@/stores/auth': { useAuthStore: () => ({ currentTenantRole: options.role ?? 'admin' }) },
   }
   const mount = () => f.component(new URL('./NewUserGuide.vue', import.meta.url), dependencies)
   return { ...f, mount, assistant, ui, guides, saved, dependencies }
@@ -144,4 +147,19 @@ test('manual replay cancels the scheduled upgrade prompt and unmount cancels pen
   t.mock.timers.tick(1000)
   assert.equal(pending.vm.active, false)
   assert.equal(f.saved.has(f.guides.ASSISTANT_ENTRY_GUIDE_KEY), false)
+})
+
+test('viewers skip the tour entirely', async t => {
+  // The tour spotlights the assistant, knowledge bases, agents, settings and
+  // models — none of which a Viewer's UI contains, so it must not open at all.
+  const f = setup(t, { newUser: true, role: 'viewer' })
+  const { vm } = f.mount()
+  t.mock.timers.tick(1000)
+  await flush()
+  assert.equal(vm.active, false, 'a Viewer must never see the tour')
+
+  // Replaying it from the account dropdown is not possible either.
+  f.guides.openNewUserGuide()
+  await flush()
+  assert.equal(vm.active, false, 'the replay event must be ignored for a Viewer')
 })
