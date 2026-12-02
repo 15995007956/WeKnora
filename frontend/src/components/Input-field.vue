@@ -2705,6 +2705,8 @@ const onKeydown = (val: string, event: { e: KeyboardEvent }) => {
 }
 
 const onPaste = (e: ClipboardEvent) => {
+  // Viewer has no upload affordances; pasting an image would bypass that.
+  if (isViewer.value) return;
   const items = e.clipboardData?.items;
   if (!items) return;
   const imageFiles: File[] = [];
@@ -2722,6 +2724,8 @@ const onPaste = (e: ClipboardEvent) => {
 
 const onDrop = (e: DragEvent) => {
   e.preventDefault();
+  // Same reasoning as onPaste: a Viewers' composer accepts no uploads at all.
+  if (isViewer.value) return;
   const files = e.dataTransfer?.files;
   if (!files || files.length === 0) return;
   handleDroppedFiles(Array.from(files));
@@ -3120,8 +3124,9 @@ defineExpose({
             </div>
           </t-tooltip>
 
-          <!-- 图片上传按钮（智能体未启用时不显示） -->
-          <t-tooltip v-if="showImageUploadButton" placement="top" theme="light"
+          <!-- 图片上传按钮（智能体未启用时不显示）。查看者一并隐藏：
+               他们的输入面只保留文本提问。 -->
+          <t-tooltip v-if="showImageUploadButton && !isViewer" placement="top" theme="light"
             :popupProps="{ overlayClassName: 'input-field-tooltip' }">
             <template #content>
               <span>{{ $t('chat.imageUploadTooltip') }}</span>
