@@ -3041,15 +3041,18 @@ defineExpose({
         <div class="control-left">
           <!-- 嵌入时宿主已定好 agent/KB，只保留模型选择 -->
           <template v-if="!embeddedMode">
-          <!-- Agent 模式切换按钮。Viewer 看到的是固定问答入口（智能体菜单本身
-               已对其隐藏），因此不提供切换。 -->
-          <div v-if="!isViewer" ref="agentModeButtonRef" class="control-btn agent-mode-btn" :class="{
+          <!-- Agent 选择按钮。Viewer 保留此入口用于「选择智能体」，但选择器
+               内部会隐藏「管理」入口和内置智能体（见 AgentSelector）。 -->
+          <div ref="agentModeButtonRef" class="control-btn agent-mode-btn" :class="{
             'is-normal': !isCustomAgent && !isAgentEnabled,
             'is-agent': !isCustomAgent && isAgentEnabled,
             'is-custom': isCustomAgent
           }" @click.stop="toggleAgentModeSelector">
+            <!-- Viewer sees a plain "choose an agent" affordance rather than the
+                 normal/agent mode wording, which is not theirs to pick. -->
             <span class="agent-mode-text">
-              {{ selectedAgent.name || (isAgentEnabled ? $t('input.agentMode') : $t('input.normalMode')) }}
+              <template v-if="isViewer">{{ selectedAgent.name || $t('agent.selectAgent') }}</template>
+              <template v-else>{{ selectedAgent.name || (isAgentEnabled ? $t('input.agentMode') : $t('input.normalMode')) }}</template>
             </span>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" class="dropdown-arrow"
               :class="{ 'rotate': showAgentModeSelector }">
@@ -3136,8 +3139,8 @@ defineExpose({
             </div>
           </t-tooltip>
 
-          <!-- 附件上传按钮 -->
-          <t-tooltip placement="top" theme="light" :popupProps="{ overlayClassName: 'input-field-tooltip' }">
+          <!-- 附件上传按钮：查看者隐藏（只保留提问文本与图片） -->
+          <t-tooltip v-if="!isViewer" placement="top" theme="light" :popupProps="{ overlayClassName: 'input-field-tooltip' }">
             <template #content>
               <span>{{ uploadedAttachments.length > 0 ? $t('chat.attachmentWithCount', {
                 count: uploadedAttachments.length

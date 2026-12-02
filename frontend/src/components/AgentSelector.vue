@@ -4,15 +4,15 @@
       <div class="agent-selector-dropdown" :style="dropdownStyle" @click.stop>
         <div class="agent-selector-header">
           <span>{{ $t('agent.selectAgent') }}</span>
-          <router-link to="/platform/agents" class="agent-selector-add" @click="$emit('close')">
+          <router-link v-if="!isViewer" to="/platform/agents" class="agent-selector-add" @click="$emit('close')">
             <span class="add-icon">+</span>
             <span class="add-text">{{ $t('agent.manageAgents') }}</span>
           </router-link>
         </div>
 
         <div class="agent-selector-content" @scroll="hideDetailPanel">
-          <!-- 内置智能体 -->
-          <div class="agent-group">
+          <!-- 内置智能体：查看者不展示（他们的界面只围绕管理员建的智能体） -->
+          <div class="agent-group" v-if="!isViewer">
             <div class="agent-group-title">{{ $t('agent.builtinAgents') }}</div>
             <div v-for="agent in builtinAgents" :key="agent.id" class="agent-option"
               :class="{ selected: isMyAgentSelected(agent) }" @mouseenter="onOptionEnter(agent, $event)"
@@ -74,7 +74,10 @@
             </div>
           </div>
 
-          <div v-if="builtinAgents.length === 0 && customAgents.length === 0 && sharedAgentsList.length === 0"
+          <!-- Built-ins render only for non-Viewers, so they must not count
+               towards "has options" for a Viewer — otherwise the dropdown shows
+               nothing and no empty hint either. -->
+          <div v-if="(isViewer ? 0 : builtinAgents.length) === 0 && customAgents.length === 0 && sharedAgentsList.length === 0"
             class="agent-option empty">
             {{ $t('agent.noAgents') }}
           </div>
@@ -188,6 +191,7 @@ import { type CustomAgent, BUILTIN_QUICK_ANSWER_ID, BUILTIN_SMART_REASONING_ID }
 import AgentAvatar from '@/components/AgentAvatar.vue';
 import { useOrganizationStore } from '@/stores/organization';
 import { useSettingsStore } from '@/stores/settings';
+import { useAuthStore } from '@/stores/auth';
 import type { SharedAgentInfo } from '@/api/organization';
 import { getRootZoom, rectToCssPx, cssViewportSize } from '@/utils/zoom';
 import { type ModelConfig } from '@/api/model';
@@ -210,6 +214,13 @@ const router = useRouter();
 const orgStore = useOrganizationStore();
 const settingsStore = useSettingsStore();
 const chatResources = useChatResourcesStore();
+const authStore = useAuthStore();
+
+// Viewer is a chat-only role. They may still pick among the agents an
+// administrator created (that is how they target a knowledge scope), but the
+// "Manage agents" entry would lead to a page hidden from them, and the built-in
+// agents are implementation detail rather than something to choose between.
+const isViewer = computed(() => authStore.currentTenantRole === 'viewer');
 
 const props = defineProps<{
   visible: boolean;
