@@ -312,6 +312,9 @@ const activeDetailNotReadyLabels = computed(() => {
 });
 
 const canShowDetailHeaderAction = computed(() => {
+  // The action opens the agent's configuration page, which a Viewer cannot
+  // reach; showing it would be a dead end.
+  if (isViewer.value) return false;
   const detail = activeDetail.value;
   if (!detail) return false;
   if (canLocallyConfigureAgent(detail.sourceTenantId)) return true;

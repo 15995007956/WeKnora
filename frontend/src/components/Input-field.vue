@@ -3011,8 +3011,11 @@ defineExpose({
         :agent-source-tenant-id="settingsStore.selectedAgentSourceTenantId ?? undefined"
         @update:files="uploadedAttachments = $event" />
 
-      <!-- 选中的知识库和文件标签（显示在输入框内顶部） -->
-      <div v-if="$slots.chips || (!embeddedMode && allSelectedItems.length > 0)" class="selected-tags-inline">
+      <!-- 选中的知识库和文件标签（显示在输入框内顶部）。
+           Viewer 看不到知识库列表，也选不了（@ 入口已隐藏），这里的 chip 只反映
+           智能体自带的知识库，属于实现细节，因此只为非 Viewer 渲染。
+           注意：仅隐藏展示，allSelectedItems 仍参与检索参数（见 sendMsg）。 -->
+      <div v-if="$slots.chips || (!embeddedMode && !isViewer && allSelectedItems.length > 0)" class="selected-tags-inline">
         <slot name="chips" />
         <span v-for="item in (embeddedMode ? [] : allSelectedItems)" :key="`${item.type}:${item.id}`" class="mention-chip" :class="[
           getMentionChipClass(item),
